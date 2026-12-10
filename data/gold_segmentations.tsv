@@ -1,0 +1,107 @@
+# TurkTok altın morfem segmentasyonları (v0.1, elle hazırlandı)
+# Biçim: kelime<TAB>morfemler ("+" ile ayrılmış). Morfemler birleşince kelimeyi vermelidir.
+#
+# Kurallar (tutarlılık için):
+#  1. Yüzey (surface) segmentasyonu: ekler metinde göründüğü haliyle yazılır (ünlü uyumu uygulanmış):
+#     ev+ler / okul+lar (aynı -lAr eki), ev+de / okul+da / sokak+ta (aynı -DA eki)
+#  2. Kaynaştırma harfleri (y, s, ş, n) EKE aittir: araba+ya, araba+sı, araba+nın, su+yu
+#  3. Ses değişimine uğramış kök değişmiş haliyle yazılır: kitab+ı, çocuğ+u, şehr+e, ağz+ı
+#  4. Çok heceli tek ekler bölünmez: -iyor, -ecek, -abil, -malı, -arak, -ince, -imiz/-iniz
+#  5. Sözlükleşmiş türemiş kelimeler kök sayılır (öğretmen, bilgisayar, üniversite)
+#  6. Morfem sınırı olmayan kökler de vardır (yanlış bölme ölçmek için)
+#
+# Bilinen sınırlılık: Türkçe morfolojide bazı sınırlar tartışmalıdır (ör. bil+mi+yor / bil+m+iyor).
+# Tartışmalı örnekler bilerek dışarıda bırakıldı. Küme küçük; sonuçları yorumlarken bunu unutma.
+
+# --- Çekim ekleri: çoğul, iyelik, hâl
+evlerimizden	ev+ler+imiz+den
+kitaplarımız	kitap+lar+ımız
+kalemim	kalem+im
+masalarda	masa+lar+da
+şehirlerde	şehir+ler+de
+çocukların	çocuk+lar+ın
+kedilerim	kedi+ler+im
+arkadaşlarımla	arkadaş+lar+ım+la
+öğretmenlerimize	öğretmen+ler+imiz+e
+evinizde	ev+iniz+de
+okulumuz	okul+umuz
+masamda	masa+m+da
+dersleri	ders+ler+i
+fikirlerini	fikir+ler+i+ni
+dağlarına	dağ+lar+ı+na
+çiçeklerle	çiçek+ler+le
+okula	okul+a
+sokakta	sokak+ta
+uçakla	uçak+la
+evdekiler	ev+de+ki+ler
+üniversitelerdeki	üniversite+ler+de+ki
+bilgisayarlarımızda	bilgisayar+lar+ımız+da
+
+# --- Kaynaştırma harfleri
+arabaya	araba+ya
+arabası	araba+sı
+arabanın	araba+nın
+suyu	su+yu
+ağlayan	ağla+yan
+
+# --- Ünsüz yumuşaması / ünlü düşmesi
+kitabı	kitab+ı
+ağacın	ağac+ın
+çocuğu	çocuğ+u
+uçağa	uçağ+a
+şehre	şehr+e
+ağzı	ağz+ı
+burnu	burn+u
+
+# --- Fiil çekimi
+geliyorum	gel+iyor+um
+gidiyorlar	gid+iyor+lar
+yapmadım	yap+ma+dı+m
+gelmediniz	gel+me+di+niz
+konuşuyorduk	konuş+uyor+du+k
+yüzüyoruz	yüz+üyor+uz
+gördünüz	gör+dü+nüz
+gelecekler	gel+ecek+ler
+yapabilirim	yap+abil+ir+im
+okuyamayacaksın	oku+ya+ma+yacak+sın
+konuşmalıyız	konuş+malı+yız
+isterseniz	iste+r+se+niz
+alınmıştı	al+ın+mış+tı
+yazılmış	yaz+ıl+mış
+sevilmek	sev+il+mek
+sorulan	sor+ul+an
+görüştürülecek	gör+üş+tür+ül+ecek
+
+# --- Sıfat-fiil / zarf-fiil
+gelenler	gel+en+ler
+okuduğum	oku+duğ+um
+sevdiğim	sev+diğ+im
+bakarak	bak+arak
+giderken	gid+er+ken
+gelince	gel+ince
+çalışmasını	çalış+ma+sı+nı
+
+# --- Yapım ekleri
+renkli	renk+li
+gözlükçü	göz+lük+çü
+tuzsuzluk	tuz+suz+luk
+güzellik	güzel+lik
+işçiler	iş+çi+ler
+kitapçıda	kitap+çı+da
+kitaplıkta	kitap+lık+ta
+köylüler	köy+lü+ler
+evsizler	ev+siz+ler
+günlük	gün+lük
+yolcular	yol+cu+lar
+hastalıklar	hasta+lık+lar
+güzelleşti	güzel+leş+ti
+temizledim	temiz+le+di+m
+kolaylaştırmak	kolay+laş+tır+mak
+Türkçede	Türk+çe+de
+İstanbullu	İstanbul+lu
+Çekoslovakyalılaştıramadıklarımızdan	Çekoslovakya+lı+laş+tır+a+ma+dık+lar+ımız+dan
+
+# --- Tek morfemli kökler (doğru cevap: hiç bölmemek)
+kitap	kitap
+güzel	güzel
+pencere	pencere

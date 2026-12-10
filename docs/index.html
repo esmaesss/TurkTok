@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morfoskop: Türkçe Tokenizer Gözlemevi</title>
+<meta name="description" content="Hazır tokenizer'ların Türkçe metni nasıl böldüğünü canlı olarak karşılaştırın; token/kelime, morfem sınırı F1 ve daha fazlası.">
+<style>
+  :root {
+    color-scheme: light;
+    --surface-0: #f6f6f4;
+    --surface-1: #ffffff;
+    --border: #e2e2de;
+    --text-primary: #191919;
+    --text-secondary: #5f5f5f;
+    --series-1: #257de0;
+    --chip-a: #e8f1fc;
+    --chip-b: #fdeee5;
+    --chip-border: #c9d6e6;
+    --partial-bg: #fde8e8;
+    --partial-border: #c43c3d;
+    --good: #0a7a1e;
+    --bad: #b42d2e;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --surface-0: #121212;
+      --surface-1: #1c1c1c;
+      --border: #333;
+      --text-primary: #efefef;
+      --text-secondary: #a3a3a3;
+      --series-1: #338ced;
+      --chip-a: #1d2c40;
+      --chip-b: #3a271c;
+      --chip-border: #3b4a5e;
+      --partial-bg: #47201f;
+      --partial-border: #eb6263;
+      --good: #4cc764;
+      --bad: #eb6263;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: var(--surface-0); color: var(--text-primary); }
+  main { max-width: 1080px; margin: 0 auto; padding: 32px 20px 64px; }
+  header h1 { font-size: 2rem; margin: 0 0 4px; letter-spacing: -0.01em; }
+  header p { margin: 4px 0; color: var(--text-secondary); max-width: 760px; }
+  h2 { font-size: 1.35rem; margin: 40px 0 8px; }
+  h3 { font-size: 1.05rem; margin: 0 0 6px; }
+  .muted { color: var(--text-secondary); }
+  .small { font-size: 0.875rem; }
+  section > p { max-width: 780px; }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+  textarea { width: 100%; min-height: 110px; padding: 12px; font: 15px/1.5 var(--mono);
+             background: var(--surface-1); color: var(--text-primary);
+             border: 1px solid var(--border); border-radius: 10px; resize: vertical; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 10px 0 16px; }
+  .controls label { display: inline-flex; gap: 6px; align-items: center; font-size: 0.925rem; cursor: pointer; }
+  button { font: inherit; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--series-1);
+           background: var(--series-1); color: #fff; cursor: pointer; }
+  button.secondary { background: transparent; color: var(--series-1); }
+  button:disabled { opacity: 0.6; cursor: progress; }
+  .results { display: grid; gap: 12px; }
+  .result-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; align-items: baseline; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 0.875rem; color: var(--text-secondary); }
+  .stats b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+  .chips { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 10px; font: 14px/1.2 var(--mono); }
+  .chip { padding: 3px 5px; border-radius: 4px; border: 1px solid var(--chip-border); white-space: pre; }
+  .chip:nth-child(odd) { background: var(--chip-a); }
+  .chip:nth-child(even) { background: var(--chip-b); }
+  .chip.partial { background: var(--partial-bg); border: 1px dashed var(--partial-border); }
+  .chip .sp { color: var(--text-secondary); }
+  .chip .hex { font-size: 0.75em; color: var(--partial-border); font-weight: 600; }
+  .chip .hex + .hex { margin-left: 3px; }
+  .error { color: var(--bad); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.85rem; color: var(--text-secondary); margin-top: 8px; }
+  .legend .chip { display: inline-block; margin-right: 4px; }
+  .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 12px; }
+  .chart h3 { margin-bottom: 2px; }
+  .chart .hint { font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 10px; }
+  .bar-row { display: grid; grid-template-columns: 130px 1fr; align-items: center; gap: 8px; height: 26px; }
+  .bar-row .name { font-size: 0.82rem; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-track { position: relative; height: 100%; display: flex; align-items: center; }
+  .bar { height: 14px; background: var(--series-1); border-radius: 0 4px 4px 0; min-width: 2px; }
+  .bar-val { margin-left: 6px; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+  .bar-row:hover .bar { filter: brightness(1.15); }
+  #tooltip { position: fixed; pointer-events: none; z-index: 10; background: var(--surface-1); color: var(--text-primary);
+             border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 0.82rem;
+             box-shadow: 0 4px 14px rgba(0,0,0,.15); max-width: 280px; display: none; }
+  .table-wrap { overflow-x: auto; margin-top: 12px; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.85rem; background: var(--surface-1); }
+  th, td { padding: 7px 10px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+  th { font-weight: 600; color: var(--text-secondary); }
+  select { font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); }
+  .gold-row { display: grid; grid-template-columns: 150px 1fr auto; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border); }
+  .gold-row .chips { margin-top: 0; }
+  .badge { font-size: 0.78rem; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); white-space: nowrap; }
+  .badge.ok { color: var(--good); border-color: var(--good); }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+  dl { margin: 0; } dt { font-weight: 600; margin-top: 8px; } dd { margin: 2px 0 0; color: var(--text-secondary); font-size: 0.925rem; }
+  code { font-family: var(--mono); font-size: 0.9em; }
+  footer { margin-top: 48px; font-size: 0.85rem; color: var(--text-secondary); }
+  a { color: var(--series-1); }
+  @media (max-width: 560px) { .gold-row { grid-template-columns: 1fr; } .bar-row { grid-template-columns: 96px 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Morfoskop</h1>
+    <p>Dil modelleri metni <em>token</em> adı verilen parçalara bölerek okur. Bu sayfa hazır tokenizer'ların
+       Türkçe metni nasıl böldüğünü yan yana gösterir: kaç parçaya böldüklerini, harfleri bozup bozmadıklarını
+       ve parçaların Türkçe eklerle (morfemlerle) ne kadar örtüştüğünü.</p>
+    <p class="small">Proje: <a href="https://github.com/esmaesss/TurkTok">github.com/esmaesss/TurkTok</a>, Aşama 0: taban ölçümü</p>
+  </header>
+
+  <section id="live">
+    <h2>Canlı deneme</h2>
+    <p class="muted small">Metni yazın, tokenizer'ları seçip <b>Tokenize et</b>'e basın. Tokenizer dosyaları ilk seferde
+       Hugging Face'ten indirilir (Qwen ~7 MB), sonra tarayıcınızda çalışır. Metniniz hiçbir sunucuya gönderilmez.</p>
+    <textarea id="input" spellcheck="false" aria-label="Tokenize edilecek metin">Evlerimizden çıkamadığımız günlerde kitaplarımızı okuyorduk. İstanbul'a gidecekseniz şemsiyenizi unutmayın!</textarea>
+    <div class="controls" id="tok-controls" role="group" aria-label="Tokenizer seçimi"></div>
+    <div class="controls">
+      <button id="run">Tokenize et</button>
+      <span class="muted small" id="run-status" aria-live="polite"></span>
+    </div>
+    <div class="legend">
+      <span><span class="chip" style="background:var(--chip-a)">ev</span><span class="chip" style="background:var(--chip-b)">ler</span> komşu token'lar</span>
+      <span><span class="chip"><span class="sp">␣</span>ev</span> ␣ = token başındaki boşluk</span>
+      <span><span class="chip partial"><span class="hex">C3</span></span> kesikli kırmızı = bir harfin yalnızca bir byte'ını taşıyan token (harf bölünmüş)</span>
+    </div>
+    <div class="results" id="results" style="margin-top:14px"></div>
+  </section>
+
+  <section id="report">
+    <h2>Taban ölçüm raporu</h2>
+    <p class="muted small" id="report-meta">Rapor yükleniyor…</p>
+    <div class="charts" id="charts"></div>
+    <div class="table-wrap" id="table"></div>
+    <p class="muted small" id="skipped"></p>
+  </section>
+
+  <section id="gold">
+    <h2>Altın kümede kelime kelime</h2>
+    <p class="muted small">Elle morfemlerine ayrılmış kelimeler (<code>data/gold_segmentations.tsv</code>).
+       Bir kelime seçin: ilk satır doğru morfem bölünmesi, altındakiler her tokenizer'ın bölünmesi.
+       <b>D</b> = doğru sınır, <b>Y</b> = yanlış sınır, <b>K</b> = kaçırılan sınır.</p>
+    <div class="controls">
+      <label for="gold-select">Kelime:</label>
+      <select id="gold-select"></select>
+      <button class="secondary" id="gold-random">Rastgele</button>
+    </div>
+    <div class="card" id="gold-view"></div>
+  </section>
+
+  <section id="about">
+    <h2>Morfoloji ve metrikler</h2>
+    <div class="grid2">
+      <div class="card">
+        <h3>Morfoloji nedir?</h3>
+        <p class="small">Kelimenin anlamlı en küçük parçalarına <b>morfem</b> denir. Türkçe eklemeli bir dildir:
+          <code>ev + ler + imiz + den</code> → "evlerimizden". Aynı ek ünlü uyumu yüzünden farklı görünebilir
+          (<code>ev-ler</code> / <code>okul-lar</code>), kök de değişebilir (<code>kitap</code> → <code>kitab-ı</code>).
+          "Morfolojiye uygun tokenizer" token sınırlarını bu ek sınırlarına denk getirmeye çalışan tokenizer demektir.</p>
+        <p class="small">Literatür bu konuda bölünmüş durumda: Türkçe çalışmalar morfolojiye uygun bölmeyi savunuyor,
+          çok dilli çalışmalar ise asıl farkın algoritmadan (Unigram &gt; BPE) ve sıkıştırmadan geldiğini söylüyor.
+          TurkTok bu soruyu kontrollü deneylerle test etmeyi amaçlıyor.</p>
+      </div>
+      <div class="card">
+        <h3>Metrikler</h3>
+        <dl>
+          <dt>Token/kelime (fertility) ↓</dt><dd>Kelime başına ortalama token. Düşükse aynı metin daha kısa dizilere sığar.</dd>
+          <dt>Tek token'a sığan kelime ↑</dt><dd>Hiç bölünmeden tek token olan kelimelerin oranı.</dd>
+          <dt>Harfi bölünen kelime ↓</dt><dd>En az bir harfi (ör. ğ = C4 9F) byte ortasından bölünen kelimeler.</dd>
+          <dt>Morfem sınırı kesinliği / duyarlılığı / F1</dt><dd>Kesinlik: token sınırlarının ne kadarı gerçek bir ek sınırı.
+            Duyarlılık: gerçek ek sınırlarının ne kadarı yakalandı. Kelimeyi hiç bölmeyen tokenizer'ın kesinliği yüksek,
+            duyarlılığı düşük olur; tek başına F1'e bakmak yanıltıcı olabilir.</dd>
+          <dt>Kayıpsız dönüş</dt><dd><code>decode(encode(metin)) == metin</code> olan satırların oranı.</dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Morfoskop, TurkTok projesinin bir parçasıdır. Tokenizer'lar tarayıcıda <a href="https://huggingface.co/docs/transformers.js">transformers.js</a> ile çalışır.
+    Rapor verisi <code>python -m turktok.baseline</code> ile üretilir (<code>docs/data/report.js</code>).
+  </footer>
+</main>
+<div id="tooltip" role="tooltip"></div>
+
+<script src="js/segment.js"></script>
+<script src="data/report.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
